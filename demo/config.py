@@ -67,17 +67,6 @@ class Config:
         gen_models_path = specific.get("gen_models")
         self.GEN_MODELS = (DEMO_DIR / gen_models_path).resolve() if gen_models_path is not None else None
 
-        print(f"[DEBUG] BASE_DIR: {BASE_DIR}")
-        print(f"[DEBUG] DEMO_DIR: {DEMO_DIR}")
-        print(f"[DEBUG] Config path: {path}")
-        print(f"[DEBUG] GEN_MODELS path: {self.GEN_MODELS}")
-        print(f"[DEBUG] GEN_MODELS path: {self.DYNAWO_DIR}")
-        print(f"[DEBUG] DYNAWO_HOME: {os.environ.get('DYNAWO_HOME')}")
-        print(f"[DEBUG] LD_LIBRARY_PATH: {os.environ.get('LD_LIBRARY_PATH')}")
-        print(f"[DEBUG] Python executable: {sys.executable}")
-        print(f"[DEBUG] VIRTUAL_ENV: {os.environ.get('VIRTUAL_ENV')}")
-        print(f"[DEBUG] PATH: {os.environ.get('PATH')}")
-
         return self
 
 
