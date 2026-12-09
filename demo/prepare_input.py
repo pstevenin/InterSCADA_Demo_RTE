@@ -92,7 +92,7 @@ def launch_first_dynawo(arc_file) -> None:
     generators = network.get_generators()
     generators = generators[generators.p.notnull()]
     generators = generators[generators.voltage_level_id.str[0]!='.']
-    gen_df = pd.read_csv("../data/genmodels.csv", index_col=0)
+    gen_df = pd.read_csv(config.GEN_MODELS, index_col=0)
     gen_df = gen_df[gen_df.index.isin(generators.index)]
 
     # Apply dynamic models

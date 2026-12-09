@@ -1,40 +1,51 @@
 import argparse
 import json
 from pathlib import Path
-
-# Get config file
-parser = argparse.ArgumentParser(description="Choose configuration file.")
-parser.add_argument(
-    "--config",
-    type=str,
-    default="param_example.json",
-    help="configuration json file name",
-)
-args = parser.parse_args()
+import os
+import sys
 
 BASE_DIR = Path(__file__).resolve().parent
-CONFIG_FILE = BASE_DIR / args.config
+DEMO_DIR = BASE_DIR.parent
+DEFAULT_CONFIG = BASE_DIR / "param_example.json"
+
+
+def parse_config(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="demo", description="Choose configuration file."
+    )
+    parser.add_argument(
+        "-c",
+        "--config",
+        default=None,
+        help="configuration json file name (default: param_example.json)",
+    )
+    return parser.parse_args(argv)
+
 
 class Config:
+    """Empty when created, filled by load()."""
 
-    def __init__(self, config_path: Path = CONFIG_FILE):
-
-        with open(config_path, "r", encoding="utf-8") as f:
+    def load(self, config_path=None):
+        path = (BASE_DIR / config_path).resolve() if config_path else DEFAULT_CONFIG
+        if not path.exists():
+            raise FileNotFoundError(f"No such file or directory: '{path}'")
+        with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
 
         paths = data["paths"]
         filenames = data["filenames"]
         params = data["parameters"]
+        specific = data.get("specific", {})
 
         # Paths
-        self.DYNAWO_DIR = BASE_DIR / paths["dynawo"]
-        self.INPUT_DIR = BASE_DIR / paths["input"]
-        self.FAULTS_DIR = BASE_DIR / paths["faults"]
-        self.NETWORK_DIR = BASE_DIR / paths["network"]
-        self.OUTPUT_DIR = BASE_DIR / paths["output"]
-        self.OUTPUT_TEMP_DIR = BASE_DIR / paths["output_temp"]
-        self.OUTPUT_EEAC_DIR = BASE_DIR / paths["output_eeac"]
-        self.OUTPUT_RESULTS_DIR = BASE_DIR / paths["output_results"]
+        self.DYNAWO_DIR = (BASE_DIR / paths["dynawo"]).resolve()
+        self.INPUT_DIR = (BASE_DIR / paths["input"]).resolve()
+        self.FAULTS_DIR = (BASE_DIR / paths["faults"]).resolve()
+        self.NETWORK_DIR = (BASE_DIR / paths["network"]).resolve()
+        self.OUTPUT_DIR = (BASE_DIR / paths["output"]).resolve()
+        self.OUTPUT_TEMP_DIR = (BASE_DIR / paths["output_temp"]).resolve()
+        self.OUTPUT_EEAC_DIR = (BASE_DIR / paths["output_eeac"]).resolve()
+        self.OUTPUT_RESULTS_DIR = (BASE_DIR / paths["output_results"]).resolve()
 
         # Filenames
         self.OUTPUT_EEAC_FILE = filenames["eeac_clusters_results"]
@@ -52,5 +63,16 @@ class Config:
         self.GAP = params["gap"]
         self.CPU = params["cpu"]
 
-# Unique instance, directly importable
+        # RTE specific (optional)
+        gen_models_path = specific.get("gen_models")
+        self.GEN_MODELS = (DEMO_DIR / gen_models_path).resolve() if gen_models_path is not None else None
+
+        return self
+
+
 config = Config()
+
+
+def init_config(argv=None):
+    """to call once, at start of demo()."""
+    return config.load(parse_config(argv).config)

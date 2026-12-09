@@ -1,6 +1,6 @@
 {
     "paths": {        
-        "dynawo": "../../Dynawo",
+        "dynawo": "../../dynawo",
         "input": "../example/IEEE14/Input",
         "faults": "../example/IEEE14/Input/Faults",
         "network": "../example/IEEE14/Input/Network",
