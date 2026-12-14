@@ -2,7 +2,7 @@
 
 This demonstrator is part of the InterSCADA European project. It aims to assess the generators' stability
 for a given list of faults. Here is the overall process of the demonstrator:
-- Filter non critical faults using EEAC algorithm (See https://github.com/rte-france/extended-equal-area-criterion)
+- Filter non-critical faults using EEAC algorithm (See https://github.com/rte-france/extended-equal-area-criterion)
 - Run Dynawo simulator for remaining list of faults (See https://dynawo.github.io/)
 
 ## Requirements
@@ -87,6 +87,15 @@ demo
 Run with personal configuration file:
 ```bash
 demo -c /path/to/config.json
+```
+
+## Run tests
+
+After installing the demo in a virtual environment:
+```bash
+source venv/bin/activate
+pip install -e .[test]
+pytest
 ```
 
 ## Simulation Inputs
