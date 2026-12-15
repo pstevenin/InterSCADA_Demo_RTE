@@ -9,7 +9,7 @@ import json
 import pytest
 
 
-def test_prepare_input_line_fault_creates_temp_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_prepare_input(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """
     End-to-end test of prepare_input() for a single line fault.
 

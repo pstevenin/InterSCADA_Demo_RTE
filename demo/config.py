@@ -1,15 +1,18 @@
+from argparse import Namespace
+from pathlib import Path
 import argparse
 import json
-from pathlib import Path
-import os
-import sys
 
 BASE_DIR = Path(__file__).resolve().parent
 DEMO_DIR = BASE_DIR.parent
 DEFAULT_CONFIG = BASE_DIR / "param_example.json"
 
 
-def parse_config(argv=None):
+def parse_config(argv=None) -> Namespace:
+    """
+    Parse configuration options.
+    """
+
     parser = argparse.ArgumentParser(
         prog="demo", description="Choose configuration file."
     )
@@ -23,9 +26,39 @@ def parse_config(argv=None):
 
 
 class Config:
-    """Empty when created, filled by load()."""
+    DYNAWO_DIR: Path
+    INPUT_DIR: Path
+    FAULTS_DIR: Path
+    NETWORK_DIR: Path
+    OUTPUT_DIR: Path
+    OUTPUT_TEMP_DIR: Path
+    OUTPUT_EEAC_DIR: Path
+    OUTPUT_RESULTS_DIR: Path
+
+    OUTPUT_EEAC_FILE: str
+    EEAC_PARAM_FILE: str
+    DYNAWO_EXE: str
+    NETWORK_FILE_TYPE: str
+
+    PROTECTION_DELAY: float
+    DELTA: float
+    BASE_POWER: float
+    TIME_LAP: float
+    LOW_BOUND: float
+    HIGH_BOUND: float
+    GAP: float
+    CPU: int
+
+    GEN_MODELS: Path | None
 
     def load(self, config_path=None):
+        """
+        Loading configuration parameters.
+
+        :param config_path:
+        :return: None.
+        """
+
         path = (BASE_DIR / config_path).resolve() if config_path else DEFAULT_CONFIG
         if not path.exists():
             raise FileNotFoundError(f"No such file or directory: '{path}'")
@@ -74,5 +107,8 @@ config = Config()
 
 
 def init_config(argv=None):
-    """to call once, at start of demo()."""
+    """
+    to call once, at start of demo().
+    """
+
     return config.load(parse_config(argv).config)

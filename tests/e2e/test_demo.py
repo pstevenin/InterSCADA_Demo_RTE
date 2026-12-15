@@ -6,7 +6,7 @@ import json
 import pytest
 
 
-def test_demo_end_to_end_single_network(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_demo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """
     end-to-end test of the demo() function with mocked backends.
 
