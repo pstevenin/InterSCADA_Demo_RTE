@@ -59,7 +59,7 @@ def _one_run_dynawo(fault_file: Path, network_dir: Path) -> Tuple[str, Dict]:
 
     # Calculate CCT
     logger.info(f"Calculating CCT for {network_name} - {fault_data['static_id']}")
-    cct, gen_id = compute_cct(par_file, jobs_file)
+    cct, gen_id = compute_cct(par_file, jobs_file, fault_data['static_id'])
 
     # Find critical generator
     if gen_id:
@@ -408,12 +408,13 @@ def init_correction(dyd_file: Path, par_file: Path) -> None:
     tree_par.write(par_file, pretty_print=True, encoding="utf-8", xml_declaration=True)
 
 
-def compute_cct(par_file: Path, jobs_file: Path) -> tuple[float, str]:
+def compute_cct(par_file: Path, jobs_file: Path, fault_name: str) -> tuple[float, str]:
     """
     Calculate CCT using dichotomy.
 
     :param par_file: path to .par file.
     :param jobs_file: path to .jobs file.
+    :param fault_name: fault name.
     :return Tuple: CCT value, critical generator.
     """
 
@@ -441,11 +442,11 @@ def compute_cct(par_file: Path, jobs_file: Path) -> tuple[float, str]:
         # Success -> set low bound to m
         if res == 0:
             l_bound = m
-            logger.info(f"Simulation succeed for m = {m}")
+            logger.info(f"{fault_name}: Simulation succeed for m = {m}")
         # Fail -> set high bound to m
         elif res == 1:
             h_bound = m
-            logger.info(f"Simulation failed for m = {m}")
+            logger.info(f"{fault_name}: Simulation failed for m = {m}")
             generator = extract_gen(Path(par_file.parent, outputs_dir, "logs", log_file))
 
     # Final CCT calculation

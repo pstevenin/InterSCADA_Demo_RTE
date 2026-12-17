@@ -22,6 +22,12 @@ def parse_config(argv=None) -> Namespace:
         default=None,
         help="configuration json file name (default: param_example.json)",
     )
+    parser.add_argument(
+        "-s",
+        "--skip-eeac",
+        action="store_true",
+        help="skip EEAC algorithm if set",
+    )
     return parser.parse_args(argv)
 
 
@@ -109,6 +115,9 @@ config = Config()
 def init_config(argv=None):
     """
     to call once, at start of demo().
+    Returns the run_deeac flag from command line.
     """
 
-    return config.load(parse_config(argv).config)
+    args = parse_config(argv)
+    config.load(args.config)
+    return args.skip_eeac

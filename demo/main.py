@@ -26,7 +26,7 @@ def demo(args=None) -> None:
     Main program: run demo process every x minutes.
     """
 
-    init_config(args)
+    skip_eeac = init_config(args)
 
     # Delete previous outputs
     if os.path.isdir(config.OUTPUT_DIR):
@@ -43,7 +43,7 @@ def demo(args=None) -> None:
 
     # Process demo for each network, every x minutes.
     for network_dir in network_dirs:
-        process_network(network_dir)
+        process_network(network_dir, skip_eeac)
         if network_dir != network_dirs[-1]:
             # Wait before next run
             next_run = now + timedelta(minutes=config.TIME_LAP)
@@ -51,11 +51,12 @@ def demo(args=None) -> None:
             time.sleep(config.TIME_LAP * 60)
 
 
-def process_network(network_dir: Path) -> None:
+def process_network(network_dir: Path, skip_eeac: bool) -> None:
     """
     Process EEAC + dynawo-algorithms.
 
     :param network_dir: network files folder.
+    :param skip_eeac: if True, skip EEAC and launch Dynawo on all faults.
     :return: None.
     """
 
@@ -66,24 +67,37 @@ def process_network(network_dir: Path) -> None:
     fault_files = get_fault_files()
     prepare_input(network_dir, fault_files)
 
-    # Step 1: Run EEAC algorithm
-    run_eeac(network_dir)
-
-    # Step 2: Parse EEAC results
-    list1, list2 = parse_eeac_results(network_dir)
-
-    # Save list 1 results
     result_eeac = {}
-    if list1:
-        for fault_name, cct, cluster in list1:
-            result_eeac[fault_name] = {"status": "OK", "margin": "None", "CCT": cct, "critical_generator": cluster}
-
-    # Step 3: Run dynawo for list 2
     result_dynawo = {}
-    if list2:
-        result_dynawo = run_dynawo(network_dir, list2)
 
-    # Step 4: Write final results
+    if not skip_eeac:
+
+        # Step 2: Run EEAC algorithm
+        run_eeac(network_dir)
+
+        # Step 3: Parse EEAC results
+        list1, list2 = parse_eeac_results(network_dir)
+
+        # Save list 1 results
+        if list1:
+            for fault_name, cct, cluster in list1:
+                result_eeac[fault_name] = {
+                    "status": "OK",
+                    "margin": "None",
+                    "CCT": cct,
+                    "critical_generator": cluster,
+                }
+
+        # Step 4: Run dynawo for list 2
+        if list2:
+            result_dynawo = run_dynawo(network_dir, list2)
+
+    else:
+        # EEAC not run: Dynawo must be run on all faults
+        all_faults = [f.stem for f in fault_files]
+        result_dynawo = run_dynawo(network_dir, all_faults)
+
+    # Step 5: Write final results
     output_result_dir = config.OUTPUT_RESULTS_DIR / network_name
     output_result_dir.mkdir(parents=True, exist_ok=True)
     result_final = {**result_eeac, **result_dynawo}
