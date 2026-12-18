@@ -2,7 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from lxml import etree
 from pathlib import Path
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Tuple, Optional
 from demo.config import config
 from demo.utils import get_network_files, parse_xml, get_fault_files
 import json
@@ -112,7 +112,7 @@ def set_files_compliant(fault_data: Dict, iidm_file: Path, dyd_file: Path, par_f
     node_fault_dynawo(dyd_file, par_file, jobs_file)
 
     # Dynawo initialization correction
-    init_correction(dyd_file, par_file)
+    specific_correction(dyd_file, par_file)
 
 
 def line_fault_dynawo(fault_data: Dict, iidm_file: Path, dyd_file: Path, par_file: Path) -> None:
@@ -222,10 +222,10 @@ def line_fault_dynawo(fault_data: Dict, iidm_file: Path, dyd_file: Path, par_fil
 
     # Remove previous modification for EEAC
     ids_to_remove = {"LineFault", "DisconnectLine"}
-    for bbm in root.findall(q_name(ns, "blackBoxModel")):
+    for bbm in root.xpath("//*[local-name()='blackBoxModel']"):
         if bbm.get("id") in ids_to_remove:
             root.remove(bbm)
-    for conn in root.findall(q_name(ns, "connect")):
+    for conn in root.xpath("//*[local-name()='connect']"):
         if conn.get("id1") in ids_to_remove or conn.get("id2") in ids_to_remove:
             root.remove(conn)
 
@@ -373,12 +373,12 @@ def node_fault_dynawo(dyd_file: Path, par_file: Path, jobs_file: Path) -> None:
     tree_par.write(par_file, pretty_print=True, encoding="utf-8", xml_declaration=True)
 
 
-def init_correction(dyd_file: Path, par_file: Path) -> None:
+def specific_correction(dyd_file: Path, par_file: Path) -> None:
     """
-    Dynawo initialization correction for VRSemipol2 models.
+    Dynawo specific corrections.
 
-    :param dyd_file:
-    :param par_file:
+    :param dyd_file: path do .dyd file.
+    :param par_file: path to .par file.
     :return: None.
     """
 
@@ -386,6 +386,11 @@ def init_correction(dyd_file: Path, par_file: Path) -> None:
     tree_par, root_par = parse_xml(par_file)
 
     for elem_dyd in root_dyd.iter():
+
+        # Add _value for underVoltageAutomaton_UMonitoredPu models
+        name_replace = root_dyd.find(".//*[@var2='@STATIC_ID@@NODE@_Upu']")
+        if name_replace is not None:
+            name_replace.set("var2", "@STATIC_ID@@NODE@_Upu_value")
 
         # Parameter generator_iStart0Pu_re = 1 for GeneratorSynchronousFourWindingsGoverGt1VRSemipol2 generators
         if elem_dyd.get("lib") == "GeneratorSynchronousFourWindingsGoverGt1VRSemipol2":
@@ -402,6 +407,31 @@ def init_correction(dyd_file: Path, par_file: Path) -> None:
                             "type": "DOUBLE",
                             "value": "1."
                         })
+
+    for elem_par in root_par.iter():
+
+        # Add missing parameters
+        if elem_par.get("id"):
+
+            is_generator =  any(p.get("name") == "generator_H" for p in elem_par)
+            is_theta_check = any(p.get("name") == "generator_thetaCheck" for p in elem_par)
+            is_gpu = any(p.get("name") == "transformer_GPu" for p in elem_par)
+
+            # generator_thetaCheck = true
+            if is_generator and not is_theta_check:
+                etree.SubElement(elem_par, "par", {
+                    "name": "generator_thetaCheck",
+                    "type": "BOOL",
+                    "value": "true"
+                })
+
+            # transformer_GPu = 0
+            if is_generator and not is_gpu:
+                etree.SubElement(elem_par, "par", {
+                    "name": "transformer_GPu",
+                    "type": "DOUBLE",
+                    "value": "0"
+                })
 
     # Write files
     tree_dyd.write(dyd_file, pretty_print=True, encoding="utf-8", xml_declaration=True)

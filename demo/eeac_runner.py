@@ -66,6 +66,7 @@ def _one_run_eeac(fault_file: Path, network_dir: Path, network_name: str, output
         json_path=None,
         rewrite=True,
         warn=False,
+        dynawo_dotted_generator_inertia_multiplier=50
     )
     deeac_dynawo(config_dynawo)
 
